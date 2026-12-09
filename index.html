@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>淨灘成果圖卡產生器</title>
+<meta name="description" content="輸入活動數據，一鍵產生可下載的淨灘／河川清理成果圖卡。純前端、資料不上傳。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#preview">跳到圖卡預覽</a>
+<header class="top">
+  <h1>淨灘成果圖卡產生器</h1>
+  <p>輸入活動數據 → 自動產生圖卡 → 下載圖片貼到社群。全程在您的瀏覽器內完成，<strong>資料不會上傳</strong>。</p>
+</header>
+
+<div class="wrap">
+  <details class="help" open>
+    <summary>使用說明（點此收合／展開）</summary>
+    <ol>
+      <li>在「① 活動資料」填入日期、地點類型、人數與時數。</li>
+      <li>在「② 垃圾項目」填各類垃圾的<strong>重量（公斤）</strong>或<strong>數量（件）</strong>，可用快速按鈕新增類別，也能刪除。</li>
+      <li>在「③ 圖卡樣式」選配色、圖表與生活化換算（係數可自行修改）。</li>
+      <li>右側（手機在下方）即時顯示圖卡，按「下載圖卡 PNG」即可。</li>
+      <li>資料會自動存在本機；「⑤ 儲存與匯出」可保存多場活動、匯出／匯入 CSV。</li>
+    </ol>
+    <p class="note">目前畫面為範例資料，直接改寫即可，或按「清空表單」從頭開始。</p>
+  </details>
+
+  <div class="layout">
+    <div class="col form">
+
+      <section class="card" aria-labelledby="s1">
+        <h2 id="s1"><span class="n">①</span> 活動資料</h2>
+        <div class="field">
+          <label for="f-name">活動名稱</label>
+          <input id="f-name" type="text" maxlength="40" autocomplete="off">
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="f-date">活動日期</label>
+            <input id="f-date" type="date" placeholder="YYYY-MM-DD">
+          </div>
+          <div class="field">
+            <label for="f-type">地點類型</label>
+            <select id="f-type">
+              <option value="海灘">海灘</option>
+              <option value="河岸">河岸</option>
+              <option value="山徑">山徑</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="f-people">參加人數（人）</label>
+            <input id="f-people" type="number" min="0" step="1" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="f-hours">活動時數（小時）</label>
+            <input id="f-hours" type="number" min="0" step="0.5" inputmode="decimal">
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="s2">
+        <h2 id="s2"><span class="n">②</span> 垃圾項目</h2>
+        <p class="hint">重量與數量可只填其中一項，也可兩者都填。數字 0 或空白的類別不會畫進圖表。</p>
+        <div class="chips" role="group" aria-label="快速新增類別">
+          <span class="chips-label">快速新增：</span>
+        </div>
+        <div class="items-head" aria-hidden="true">
+          <span>類別名稱</span><span>重量（公斤）</span><span>數量（件）</span><span></span>
+        </div>
+        <div id="items"></div>
+        <button type="button" id="add-item" class="btn">＋ 新增自訂類別</button>
+      </section>
+
+      <section class="card" aria-labelledby="s3">
+        <h2 id="s3"><span class="n">③</span> 圖卡樣式</h2>
+        <fieldset>
+          <legend>配色主題（皆已檢查對比，並以文字標示數值，不單靠顏色）</legend>
+          <div id="themes" class="opts"></div>
+        </fieldset>
+        <fieldset>
+          <legend>圖表種類</legend>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="chart" value="bar"> 長條圖</label>
+            <label class="opt"><input type="radio" name="chart" value="pie"> 圓餅圖</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>圖表依據</legend>
+          <div class="opts">
+            <label class="opt"><input type="radio" name="metric" value="kg"> 依重量（公斤）</label>
+            <label class="opt"><input type="radio" name="metric" value="count"> 依數量（件）</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>生活化換算（以總重量計算，勾選的會顯示在圖卡上）</legend>
+          <p class="hint">「相當於 N ＋ 名稱」；「每單位公斤」就是一個單位有多重，可自行修改。</p>
+          <div id="factors"></div>
+          <button type="button" id="add-factor" class="btn">＋ 新增換算</button>
+          <button type="button" id="reset-factor" class="btn ghost">還原預設換算</button>
+        </fieldset>
+      </section>
+
+    </div>
+
+    <div class="col side" id="preview">
+      <section class="card sticky" aria-labelledby="s4">
+        <h2 id="s4"><span class="n">④</span> 圖卡預覽</h2>
+        <div class="canvas-box">
+          <canvas id="card" width="1080" height="1600" role="img" aria-label="成果圖卡">您的瀏覽器不支援 Canvas，無法產生圖卡。</canvas>
+        </div>
+        <p id="alt" class="alt"></p>
+        <button type="button" id="download" class="btn primary big">下載圖卡 PNG</button>
+        <p class="hint">若按下後沒有自動下載（部分舊手機），會開啟新分頁，請<strong>長按圖片 → 儲存圖片</strong>。</p>
+      </section>
+    </div>
+  </div>
+
+  <section class="card" aria-labelledby="s5">
+    <h2 id="s5"><span class="n">⑤</span> 儲存與匯出</h2>
+    <p class="hint">目前編輯內容會自動存在這台裝置的瀏覽器。若要跨活動比較，請按「儲存此活動到清單」，再匯出 CSV。</p>
+    <div class="btns">
+      <button type="button" id="save-rec" class="btn primary">儲存此活動到清單</button>
+      <button type="button" id="new-rec" class="btn">新增空白活動</button>
+      <button type="button" id="clear-form" class="btn">清空表單</button>
+      <button type="button" id="export" class="btn">匯出 CSV</button>
+      <label class="btn filebtn" for="import">匯入 CSV
+        <input id="import" type="file" accept=".csv,text/csv">
+      </label>
+    </div>
+    <h3>已儲存的活動</h3>
+    <ul id="records" class="records"></ul>
+    <div class="danger">
+      <button type="button" id="wipe" class="btn warn">清除本機所有資料</button>
+      <span class="hint">會刪除草稿與全部已儲存的活動，無法復原。</span>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <footer class="foot">
+    <p>隱私：本工具沒有後端、沒有追蹤、不發出任何網路請求；資料只存在您瀏覽器的 localStorage。換算僅為生活化比喻，數字為概略值。</p>
+    <p>MIT License · Open Ninja AI Developer</p>
+  </footer>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
